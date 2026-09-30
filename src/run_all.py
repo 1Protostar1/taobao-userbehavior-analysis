@@ -20,6 +20,7 @@ STAGES = [
     ("阶段 6 · 留存与复购", "stage6_retention"),
     ("阶段 7 · 统计检验与用户聚类", "stage7_tests_clustering"),
     ("阶段 8 · SQL 化", "stage8_sql"),
+    ("阶段 11 · Session 阈值敏感性", "stage11_session_sensitivity"),
     ("阶段 9 · 交付物（报告）", "stage9_report"),
     ("阶段 9.2 · 交互看板", "stage10_dashboard"),
 ]

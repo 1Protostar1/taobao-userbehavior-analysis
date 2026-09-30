@@ -24,3 +24,6 @@ __pycache__/
 Thumbs.db
 .DS_Store
 desktop.ini
+
+# 发布用静态副本（由 reports/ 复制生成，随时可重建）
+publish/

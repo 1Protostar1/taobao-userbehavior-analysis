@@ -58,6 +58,7 @@ Taobao user/
 │  ├─ stage8_sql.py         阶段 8 批量执行 sql/*.sql
 │  ├─ stage9_report.py      阶段 9 生成单文件 HTML 报告
 │  ├─ stage10_dashboard.py  阶段 9.2 生成 Plotly 交互看板（单文件 HTML）
+│  ├─ stage11_session_sensitivity.py  Session 阈值敏感性（15/30/60 分钟三档对照）
 │  ├─ make_notebooks.py     生成 notebooks/ 骨架
 │  └─ run_all.py            一键跑通全流程
 ├─ sql/                     10 条核心 SQL（DuckDB 可直接执行，可平移 Hive/Spark SQL）
@@ -69,7 +70,7 @@ Taobao user/
 │  ├─ 面试准备.md                   ← 简历条目 + STAR 讲稿 + 追问预案 + 第二项目
 │  ├─ stage6_retention_summary.md        留存与复购结论
 │  ├─ stage7_tests_clustering_summary.md 假设检验与聚类结论
-│  └─ figures/                   25 张图
+│  └─ figures/                   26 张图
 └─ data/                    原始数据说明（3.6 GB CSV 保持原位，不移动）
 ```
 
@@ -127,5 +128,8 @@ Taobao user/
   阶段 7 统计检验（周末效应证伪 + 活跃度杠杆）+ KMeans 聚类（K=6，与 RFM 交叉验证一致）
 - ~~**L3（做差异）**~~：✅ 已完成（2026-09-30）。Plotly 交互看板（`用户行为看板.html`）、
   简历条目 + STAR 讲稿 + 追问预案（`面试准备.md`）、L2 结论已并入 HTML 主报告
-- **后续可选**：Session 阈值敏感性分析（15/30/60 分钟）、第二项目（选题见面试准备.md 10.5）、
-  看板上线为可分享链接
+- ~~Session 阈值敏感性分析~~：✅ 已完成（`stage11_session_sensitivity.py`，fig26）。
+  三档对照（15/30/60 min）：转化率绝对值随阈值平移，但"意向→成交最陡、浏览→意向流失最多"
+  的相对结构完全一致 —— 30 分钟口径稳健，面试 Q6 答案已更新
+- **后续可选**：第二项目（选题见面试准备.md 10.5）、看板上线为可分享链接
+  （`publish/` 目录已备好静态副本，一条命令即可发布）

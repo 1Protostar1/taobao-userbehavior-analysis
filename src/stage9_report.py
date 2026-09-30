@@ -132,6 +132,7 @@ def build_html() -> str:
     prof = load_csv("stage7_cluster_profile.csv")
     meta7_p = OUT / "stage7_meta.json"
     meta7 = json.loads(meta7_p.read_text(encoding="utf-8")) if meta7_p.exists() else {}
+    sens = load_csv("stage11_session_sensitivity.csv")
 
     u1, u2, u3 = uv["UV 口径"].tolist()
     s1, s2, s3 = sess["Session 口径"].tolist()
@@ -189,6 +190,24 @@ def build_html() -> str:
         prof_show[c] = prof_show[c].map("{:.1f}".format)
     prof_show["用户占比"] = prof_show["用户占比"].map("{:.1%}".format)
     prof_show["购买贡献占比"] = prof_show["购买贡献占比"].map("{:.1%}".format)
+
+    # ---- 阶段 11 · Session 阈值敏感性（无产出时留空，保证 stage9 可独立运行）
+    sens_block = ""
+    if sens is not None:
+        g15_ = sens[sens["阈值(分钟)"] == 15].iloc[0]
+        g60_ = sens[sens["阈值(分钟)"] == 60].iloc[0]
+        sens_show = sens[["阈值(分钟)", "会话总数", "意向会话", "成交会话",
+                          "浏览→意向率", "意向→成交率", "浏览→成交率"]].copy()
+        for c in ["浏览→意向率", "意向→成交率", "浏览→成交率"]:
+            sens_show[c] = sens_show[c].map("{:.2%}".format)
+        sens_block = f"""
+  <p><b>阈值敏感性（15 / 30 / 60 分钟三档对照，逻辑完全一致只改阈值）</b>：
+  会话总数随阈值缩短而增多（{g60_['会话总数'] / 1e6:.1f}M → {g15_['会话总数'] / 1e6:.1f}M），
+  浏览→成交率被机械性抬高或压低（{g15_['浏览→成交率']:.2%} ~ {g60_['浏览→成交率']:.2%}），
+  但<b>三档下"意向→成交始终最陡、浏览→意向流失人数最多"的相对结构完全一致</b> ——
+  阈值影响数字大小，不影响任何一条业务结论的方向。</p>
+  {table(sens_show)}
+  {img("fig26_session_sensitivity.png", "图 25 · Session 阈值敏感性：15 / 30 / 60 分钟三档对照")}"""
 
     def rows(df, cols=None):
         return df[cols] if cols else df
@@ -345,6 +364,7 @@ def build_html() -> str:
     间隔过短会把一次连续浏览切碎，过长会把两次独立访问粘在一起。</li>
     <li>局限：本数据是秒级行为流，没有页面停留时长，只能用"行为间隔"做代理。</li>
   </ul>
+  {sens_block}
 
   <h3>3.2 漏斗口径 —— 修正为 <code>pv → (cart | fav) → buy</code></h3>
   <p>原代码把 <code>['pv','cart','fav','buy']</code> 当成四级线性链路，这是<b>逻辑错误</b>：
@@ -528,8 +548,6 @@ def build_html() -> str:
     <li><b>存在极端高频用户与脏时间戳。</b>极端高频用户按"数据驱动阈值（用户-日 pv 的 p99.9）"标记，
     并做了剔除前后的敏感性对比（见 <code>reports/stage2_cleaning_summary.md</code>），结论方向未被改变；
     窗口外 55,576 行脏时间戳已在中间层剔除。改进：引入设备指纹 + 行为熵阈值做更严格的异常识别。</li>
-    <li><b>Session 阈值未做敏感性分析。</b>30 分钟是经验值，理想做法是给出 15/30/60 分钟三档下的
-    漏斗稳定性对比（L2 已完成留存 cohort 与检验聚类，本条仍列入后续）。</li>
     <li><b>留存与复购结论受 9 天窗口强约束。</b>只能观察短期留存；7 日留存存在右截断且被周末日历效应放大；
     复购率是窗口内下限（真实复购需要更长观察期）。解读时已逐处标注，不做跨窗口外推。</li>
   </ol>
