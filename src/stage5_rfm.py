@@ -148,21 +148,27 @@ def class_summary(df: pd.DataFrame) -> pd.DataFrame:
 def fig_facet_scatter(df: pd.DataFrame) -> None:
     layers = list(LAYER_MAP.values())
     sample = df.sample(min(len(df), 200_000), random_state=42)
+    # R / F 都是 0–8 的小整数，直接散点会画成网格；加抖动还原成"云"
+    rng = np.random.default_rng(0)
+
+    def jitter(s: pd.Series, scale: float = 0.22) -> np.ndarray:
+        return s.to_numpy(dtype=float) + rng.uniform(-scale, scale, len(s))
+
+    jr, jf = jitter(sample["R"]), jitter(sample["F"])
     fig, axes = plt.subplots(2, 4, figsize=(14.5, 6.6), sharex=True, sharey=True)
     for ax, layer in zip(axes.ravel(), layers):
-        sub = sample[sample["客户分层"] == layer]
-        other = sample[sample["客户分层"] != layer]
-        ax.scatter(other["R"], other["F"], s=3, color="#DDDDDD", alpha=0.35, linewidths=0)
-        ax.scatter(sub["R"], sub["F"], s=5, color="#E45756", alpha=0.55, linewidths=0)
-        ax.set_title(f"{layer}\nn={len(df[df['客户分层'] == layer]):,}", fontsize=10)
-        ax.set_xlim(-0.5, 9.5)
+        mask = (sample["客户分层"] == layer).to_numpy()
+        ax.scatter(jr[~mask], jf[~mask], s=3, color="#DDDDDD", alpha=0.35, linewidths=0)
+        ax.scatter(jr[mask], jf[mask], s=5, color="#E45756", alpha=0.55, linewidths=0)
+        ax.set_title(f"{layer}\nn={int(mask.sum()):,}", fontsize=10)
+        ax.set_xlim(-0.8, 8.8)
         ax.set_ylim(0, min(9.5, df["F"].max()))
     for ax in axes[1]:
         ax.set_xlabel("R（距末次购买天数，越小越近）")
     for ax in axes[:, 0]:
         ax.set_ylabel("F（购买天数）")
-    fig.suptitle("R–F 分面散点：8 类客户的分布位置（红点=该类客户，灰点=其他）", fontsize=14,
-                 fontweight="bold")
+    fig.suptitle("R–F 分面散点：8 类客户的分布位置（红点=该类客户，灰点=其他；已加抖动防重叠）",
+                 fontsize=14, fontweight="bold")
     fig.tight_layout()
     C.save_fig(fig, "fig16_rfm_scatter_facet.png")
     plt.close(fig)

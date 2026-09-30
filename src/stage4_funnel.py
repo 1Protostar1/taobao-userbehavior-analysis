@@ -165,7 +165,7 @@ def draw_funnel(ax, steps, values, title, color="#4C78A8"):
             rate = v / values[i - 1]
             ax.annotate(
                 f"↓ 环节转化 {rate:.1%}　流失 {values[i-1] - v:,}",
-                xy=(0, y - 0.06), ha="center", va="top", fontsize=9.5, color="#E45756",
+                xy=(0, y - 0.04), ha="center", va="bottom", fontsize=9.5, color="#E45756",
             )
         y += step_y
     ax.set_xlim(-0.62, 0.62)
