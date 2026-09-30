@@ -1,0 +1,26 @@
+# 数据文件（3.6 GB，保持原位，不进版本库）
+*.csv
+*.csv.gz
+data/*.csv
+
+# 虚拟环境
+.venv/
+venv/
+
+# 中间层与结果（体积大，可随时重算）
+outputs/
+*.parquet
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# IDE
+.idea/
+.vscode/
+
+# 系统
+Thumbs.db
+.DS_Store
+desktop.ini
