@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-一键跑通 L1 全流程。
+一键跑通全流程（L1：阶段 1-5、8、9；L2：阶段 6、7）。
 运行：.venv\\Scripts\\python.exe src\\run_all.py
 """
 from __future__ import annotations
@@ -17,6 +17,8 @@ STAGES = [
     ("阶段 3 · 描述性分析与可视化", "stage3_descriptive"),
     ("阶段 4 · 漏斗分析（重做）", "stage4_funnel"),
     ("阶段 5 · RFM 分层（重做）", "stage5_rfm"),
+    ("阶段 6 · 留存与复购", "stage6_retention"),
+    ("阶段 7 · 统计检验与用户聚类", "stage7_tests_clustering"),
     ("阶段 8 · SQL 化", "stage8_sql"),
     ("阶段 9 · 交付物（报告）", "stage9_report"),
 ]
