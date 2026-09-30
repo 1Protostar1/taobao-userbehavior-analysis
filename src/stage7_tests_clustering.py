@@ -341,8 +341,18 @@ def main() -> None:
     ct_out = ct_pct.copy()
     ct_out.insert(0, "画像命名", [names[i] for i in ct_out.index])
     ct_out.to_csv(C.OUTPUT_DIR / "stage7_cluster_vs_rfm.csv", encoding="utf-8-sig")
+    ct_cnt = ct.copy()
+    ct_cnt.insert(0, "画像命名", [names[i] for i in ct_cnt.index])
+    ct_cnt.to_csv(C.OUTPUT_DIR / "stage7_cluster_vs_rfm_counts.csv", encoding="utf-8-sig")
     cv = cramers_v(ct)
     buyer_share = len(m) / len(feats)
+    utils.save_json(
+        {"chosen_k": chosen_k,
+         "silhouette_chosen": float(sel.loc[sel["K"] == chosen_k, "轮廓系数"].iloc[0]),
+         "silhouette_k2": float(sel.loc[sel["K"] == 2, "轮廓系数"].iloc[0]),
+         "cramers_v": cv, "buyer_share": buyer_share},
+        C.OUTPUT_DIR / "stage7_meta.json",
+    )
 
     print("[7.x] 可视化 ...", flush=True)
     fig_k_selection(sel, chosen_k)

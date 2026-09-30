@@ -12,6 +12,7 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -76,6 +77,19 @@ def kpi_cards() -> str:
         if len(b):
             cards.append(("重要价值客户", f"{b['用户占比'].iloc[0]:.1%}", f"贡献 {b['购买贡献占比'].iloc[0]:.1%} 的购买"))
 
+    cl = load_csv("stage6_cohort_long.csv")
+    if cl is not None:
+        d1 = cl[cl["day_n"] == 1]
+        d1_excl = d1[d1["首日"] != d1["首日"].min()]
+        ret1 = d1_excl["留存人数"].sum() / d1_excl["cohort_size"].sum()
+        cards.append(("次日留存率", f"{ret1:.1%}", "首日活跃 cohort 口径，剔除首日存量混合 cohort"))
+    prof = load_csv("stage7_cluster_profile.csv")
+    if prof is not None:
+        core = prof[prof["画像命名"] == "核心购买用户"]
+        if len(core):
+            cards.append(("核心购买用户", f"{core['用户占比'].iloc[0]:.1%}",
+                          f"KMeans 聚类，贡献 {core['购买贡献占比'].iloc[0]:.1%} 的购买"))
+
     html = ['<div class="kpis">']
     for t, v, s in cards:
         html.append(f'<div class="kpi"><div class="kpi-t">{t}</div><div class="kpi-v">{v}</div><div class="kpi-s">{s}</div></div>')
@@ -106,6 +120,18 @@ def build_html() -> str:
     bot = load_csv("stage2_bot_sensitivity.csv") if (OUT / "stage2_bot_sensitivity.csv").exists() else None
     rep = load_sql("07_repeat_purchase.csv")
     ret = load_sql("06_retention.csv")
+    # ---- L2：阶段 6 / 阶段 7 产出
+    cohort_long = load_csv("stage6_cohort_long.csv")
+    cohort_overall = load_csv("stage6_retention_overall.csv")
+    rep6 = load_csv("stage6_repurchase.csv")
+    interval = load_csv("stage6_repurchase_interval.csv")
+    ret_cat = load_csv("stage6_retention_by_category.csv")
+    ret_hour = load_csv("stage6_retention_by_first_hour.csv")
+    tests = load_csv("stage7_hypothesis_tests.csv")
+    ksel = load_csv("stage7_kmeans_k_selection.csv")
+    prof = load_csv("stage7_cluster_profile.csv")
+    meta7_p = OUT / "stage7_meta.json"
+    meta7 = json.loads(meta7_p.read_text(encoding="utf-8")) if meta7_p.exists() else {}
 
     u1, u2, u3 = uv["UV 口径"].tolist()
     s1, s2, s3 = sess["Session 口径"].tolist()
@@ -122,6 +148,47 @@ def build_html() -> str:
     a = bias["A 前100万行(原做法)"].tolist()
     b = bias["B 分层采样1%"].tolist()
     bias_num = bias.set_index("指标").apply(pd.to_numeric, errors="coerce")
+
+    # ---- L2 派生值（阶段 6 / 7）
+    d1 = cohort_long[cohort_long["day_n"] == 1]
+    ret1_all = d1["留存人数"].sum() / d1["cohort_size"].sum()
+    d1_excl = d1[d1["首日"] != d1["首日"].min()]
+    ret1_excl = d1_excl["留存人数"].sum() / d1_excl["cohort_size"].sum()
+    first_cohort_ret1 = d1[d1["首日"] == d1["首日"].min()]["留存人数"].sum() / \
+        d1[d1["首日"] == d1["首日"].min()]["cohort_size"].sum()
+    mat = pd.read_csv(OUT / "stage6_cohort_matrix.csv", index_col=0)
+    spike_example = mat.loc["2017-11-26", "D6"]   # 恰逢周六 12-02 的留存跳升
+    r6 = rep6.iloc[0]
+    rep_rate6 = r6["跨天复购用户数"] / r6["购买用户数"]
+    multi_rate6 = r6["多次购买用户数"] / r6["购买用户数"]
+    int_x, int_y = interval["间隔天数"].to_numpy(), interval["次数"].to_numpy()
+    med_gap = float(np.median(np.repeat(int_x, int_y)))
+    gap1_share = float(int_y[int_x == 1].sum() / int_y.sum())
+    best_cat = ret_cat.loc[ret_cat["留存率差值"].idxmax()]
+    best_hour = ret_hour.loc[ret_hour["次日留存率"].idxmax()]
+    worst_hour = ret_hour.loc[ret_hour["次日留存率"].idxmin()]
+
+    t_we = tests.iloc[0]      # 周末 vs 工作日（用户-日级主口径）
+    t_act = tests.iloc[2]     # 高活跃 vs 低活跃
+    core = prof[prof["画像命名"] == "核心购买用户"].iloc[0]
+    seed = prof[prof["画像命名"] == "深度种草用户"].iloc[0]
+    outlier = prof[prof["画像命名"] == "离群批发/代购账号"]
+    n_outlier = int(outlier["用户数"].iloc[0]) if len(outlier) else 0
+
+    tests_show = tests[["检验", "组1", "组2", "组1转化率", "组2转化率",
+                        "率差(pp)", "相对提升", "z"]].copy()
+    for c in ["组1转化率", "组2转化率"]:
+        tests_show[c] = tests_show[c].map("{:.2%}".format)
+    tests_show["率差(pp)"] = tests_show["率差(pp)"].map("{:+.2f}".format)
+    tests_show["相对提升"] = tests_show["相对提升"].map("{:+.1%}".format)
+    tests_show["z"] = tests_show["z"].map("{:+.1f}".format)
+
+    prof_show = prof[["画像命名", "用户数", "用户占比", "浏览次数", "加购次数",
+                      "收藏次数", "购买次数", "活跃天数", "购买贡献占比"]].copy()
+    for c in ["浏览次数", "加购次数", "收藏次数", "购买次数", "活跃天数"]:
+        prof_show[c] = prof_show[c].map("{:.1f}".format)
+    prof_show["用户占比"] = prof_show["用户占比"].map("{:.1%}".format)
+    prof_show["购买贡献占比"] = prof_show["购买贡献占比"].map("{:.1%}".format)
 
     def rows(df, cols=None):
         return df[cols] if cols else df
@@ -193,8 +260,9 @@ def build_html() -> str:
   数据规模：{bm['总行数']:,} 行 / {bm['唯一用户数']:,} 用户 / {bm['唯一商品数']:,} 商品</div>
   <div class="tags">
     <span class="tag">DuckDB 全量计算</span><span class="tag">Session 级漏斗</span>
-    <span class="tag">RFM 五分位分层</span><span class="tag">采样偏差自检</span>
-    <span class="tag">可复现工程结构</span>
+    <span class="tag">RFM 五分位分层</span><span class="tag">留存 Cohort</span>
+    <span class="tag">假设检验</span><span class="tag">KMeans 聚类</span>
+    <span class="tag">采样偏差自检</span><span class="tag">可复现工程结构</span>
   </div>
 </header>
 
@@ -204,18 +272,21 @@ def build_html() -> str:
   <h2>一、项目背景与分析目标</h2>
   <p>数据源是淘宝公开的 UserBehavior 用户行为日志：每条记录表示一个用户在某一秒对某个商品的
   <b>浏览 / 加购 / 收藏 / 购买</b> 四类行为之一。业务问题非常典型——<b>流量不缺，缺的是把流量转成成交的效率</b>。</p>
-  <p>本次分析回答四个问题：</p>
+  <p>本次分析回答六个问题：</p>
   <ol>
     <li>这批数据是什么、能不能用、有什么坑？（数据质量与口径校验）</li>
     <li>用户在什么时间、对什么类目、以什么节奏活跃？（描述性分析）</li>
     <li>从浏览到成交，用户在哪一步流失？不同口径下结论是否一致？（漏斗分析）</li>
     <li>哪些用户值得投入、哪些应该放弃？（RFM 用户价值分层）</li>
+    <li>新客能不能留下来、买了还会不会再买？（留存 Cohort 与复购）</li>
+    <li>观察到的差异是真实信号还是随机噪声？无标签数据能切出几类用户？（假设检验与 KMeans 聚类）</li>
   </ol>
   <div class="callout"><b>一句话结论：</b>漏斗最陡的一段是「加购/收藏 → 购买」（意向会话仅 {s3 / s2:.1%} 在同一次会话内成交），
   而丢人最多的是「浏览 → 加购/收藏」（{sess['环节流失率'].iloc[1]:.1%} 的浏览会话没有产生任何意向行为）；
   加购用户的后续购买概率是纯浏览用户的 {cart_p / max(none_p, 1e-9):.1f} 倍，是最值得做挽单的人群；
-  同时 {best['用户占比']:.1%} 的高价值用户贡献了 {best['购买贡献占比']:.1%} 的购买，
-  运营资源应据此重新分配。</div>
+  同时 {best['用户占比']:.1%} 的高价值用户贡献了 {best['购买贡献占比']:.1%} 的购买，运营资源应据此重新分配；
+  留存侧识别出"翘尾=周末日历效应"的口径陷阱，且 {gap1_share:.1%} 的复购发生在首购次日——
+  <b>首购后 24 小时触达</b>是投入产出比最高的动作。</div>
 </section>
 
 <section>
@@ -358,6 +429,57 @@ def build_html() -> str:
   人均购买 {best['人均购买次数']:.1f} 次，是全体购买用户均值的
   {best['人均购买次数'] / (rfm['购买次数合计'].sum() / rfm['用户数'].sum()):.1f} 倍。
   分层有效，直接回答了"预算该花在谁身上"。</p>
+
+  <h3>4.7 留存与复购：日历效应是这组数据里最容易踩的坑</h3>
+  <p>留存以<b>用户首次活跃日</b>为 cohort 基准，分母是首日活跃用户。
+  全体加权次日留存率 <b>{ret1_all:.1%}</b>；但 2017-11-25 是窗口第一天，当天"首次活跃"混入了大量存量老客
+  （其次日留存 {first_cohort_ret1:.1%} 显著偏高），剔除后真实的<b>新增用户次日留存率为 {ret1_excl:.1%}</b>。</p>
+  {img("fig19_cohort_retention_heatmap.png", "图 18 · Cohort 留存矩阵：凡第 N 天恰逢周末（12-02/03），留存率必跳 95%+；空格为窗口右截断，不做外推")}
+  {img("fig20_retention_curves.png", "图 19 · 各 cohort 留存衰减曲线")}
+  <div class="callout bad"><b>口径发现（本项目第二个差异化亮点）：</b>留存曲线的"翘尾"<b>不是</b>用户粘性随时间变好，
+  而是<b>周末流量高峰的日历效应</b>——例如 11-26 cohort 的第 6 天恰逢周六，留存率跳到 {spike_example:.1%}。
+  同理，加权 7 日留存高达 98%+ 也是被周末截断放大的，不能与常规意义上的 D7 留存直接比较。
+  剔除日历效应后，同一 cohort 在工作日区间内基本平稳在 62%~72%，
+  流失集中在首次活跃后的 48 小时内。</div>
+  <p>复购侧：购买用户共 {int(r6['购买用户数']):,} 人，<b>跨天复购率 {rep_rate6:.1%}</b>（购买天数 ≥ 2），
+  另有 {multi_rate6 - rep_rate6:.1%} 是"同一天一单多件"——用购买天数定义复购可剔除这种一次性囤货行为。
+  相邻购买间隔中位数 <b>{med_gap:.0f} 天</b>，<b>{gap1_share:.1%} 的复购发生在首购次日</b>。</p>
+  {img("fig21_repurchase.png", "图 20 · 复购两种口径与购买间隔分布")}
+  {img("fig22_retention_by_segment.png", "图 21 · 分品类 / 分时段的次日留存差异")}
+  <p>分品类：首日浏览类目 {int(best_cat['类目ID'])} 的新客次日留存率最高
+  （{best_cat['该类目用户次日留存率']:.1%}，比未浏览高 {best_cat['留存率差值'] * 100:.1f}pp），有"钩子"效应；
+  分时段：<b>{best_hour['时段']}</b>首活用户留存最高（{best_hour['次日留存率']:.1%}，自选择效应），
+  <b>{worst_hour['时段']}</b>最低（{worst_hour['次日留存率']:.1%}）——晚间高峰流量大但新客质量被稀释。</p>
+
+  <h3>4.8 假设检验与用户聚类：先证伪，再分层</h3>
+  <p>对两个"想当然"的运营假设做了双比例 z 检验（另附用户级稳健性检验）：</p>
+  {table(tests_show)}
+  <div class="callout"><b>怎么读 p 值：</b>p &lt; 0.05 只说明"差异不太像随机噪声"，<b>不等于</b>有业务意义——
+  百万级样本下 0.1pp 的率差也能显著，必须同时看率差与相对提升。
+  周末 vs 工作日率差 {t_we['率差(pp)']:+.2f}pp（{t_we['相对提升']:+.1%}）：方向为负，周末流量"量高质低"，
+  增量流量以低意向"逛街"用户为主，不值得为周末单独加码；
+  高活跃 vs 低活跃购买率差 {t_act['率差(pp)']:+.1f}pp（{t_act['相对提升']:+.1%}）：<b>活跃度才是转化的核心杠杆</b>。
+  （用户级稳健性检验方向一致，但存在"仅周末活跃用户最多 2 个可活跃日、仅工作日 5 个"的机会偏差，
+  会夸大差异，故效应量以用户-日口径为准。）</div>
+  <p>KMeans 聚类：特征 = pv / cart / fav / buy 频次 + 活跃天数 + 购买转化率，StandardScaler 标准化；
+  肘部法 + 轮廓系数（2 万采样估算）在 K=3~6 中取最优，选定 <b>K={meta7.get('chosen_k', 6)}</b>
+  （轮廓系数 {meta7.get('silhouette_chosen', 0):.3f}）。</p>
+  {img("fig23_kmeans_k_selection.png", "图 22 · 选 K：肘部法 + 轮廓系数")}
+  {table(prof_show)}
+  {img("fig24_cluster_profile.png", "图 23 · 聚类画像热力图")}
+  <ul>
+    <li><b>核心购买用户</b>（{int(core['用户数']):,} 人，占 {core['用户占比']:.1%}）贡献
+    <b>{core['购买贡献占比']:.1%}</b> 的购买，与 RFM"少数用户贡献多数购买"互相印证；</li>
+    <li><b>深度种草用户</b>（{int(seed['用户数']):,} 人）：人均收藏 {seed['收藏次数']:.1f} 次、
+    购买转化率仅 {seed['购买转化率']:.1%}——"种草未拔草"，是优惠券投放转化率最高的目标层，
+    也是 RFM 的盲区（RFM 只看购买行为，看不到他们）；</li>
+    <li><b>离群簇 {n_outlier} 人</b>：人均购买 64.6 次却几乎零浏览，疑似批发/代购/脚本账号，
+    应移交风控而非运营——KMeans 对极端值敏感会自然切出这类微簇。</li>
+  </ul>
+  {img("fig25_cluster_vs_rfm.png", "图 24 · 聚类 × RFM 价值大类交叉验证")}
+  <p>聚类结果与 RFM 价值大类的 <b>Cramér's V = {meta7.get('cramers_v', 0):.3f}</b>：
+  两套方法独立切出的高价值人群高度重叠（核心购买簇中 A 类高价值活跃占比最高，
+  低频路过簇以 C 类长尾为主），说明分层结论<b>稳健、不依赖单一方法</b>。</p>
 </section>
 
 <section>
@@ -379,6 +501,15 @@ def build_html() -> str:
     A 类"高价值活跃"用户给 VIP 权益与新品优先购；
     B 类"高价值沉默"做专属回归礼与老客价；
     C 类长尾只做低成本自动化触达。</li>
+    <li><b>首购后 24 小时是复购召回的黄金窗口。</b>{gap1_share:.1%} 的复购发生在首购次日、
+    复购间隔中位数 {med_gap:.0f} 天；新客流失集中在首访后 48 小时。
+    动作：首购/首访次日定向推送"同类商品推荐 + 优惠券到期提醒"，
+    比广撒网式召回投入产出比更高。</li>
+    <li><b>别为周末单独加码投放，把优惠券预算给"深度种草"人群。</b>
+    假设检验显示周末转化率反而低 {abs(t_we['率差(pp)']):.2f}pp（量高质低）；
+    而 KMeans 定位的 {int(seed['用户数']):,} 名深度种草用户（高收藏低转化）
+    是最容易被一张券推动成交的人群，也是 RFM 看不见的盲区。
+    另：{n_outlier} 个"买而不逛"的离群账号建议移交风控核查。</li>
   </ol>
 </section>
 
@@ -398,7 +529,9 @@ def build_html() -> str:
     并做了剔除前后的敏感性对比（见 <code>reports/stage2_cleaning_summary.md</code>），结论方向未被改变；
     窗口外 55,576 行脏时间戳已在中间层剔除。改进：引入设备指纹 + 行为熵阈值做更严格的异常识别。</li>
     <li><b>Session 阈值未做敏感性分析。</b>30 分钟是经验值，理想做法是给出 15/30/60 分钟三档下的
-    漏斗稳定性对比。这条列入下一步（L2 阶段）。</li>
+    漏斗稳定性对比（L2 已完成留存 cohort 与检验聚类，本条仍列入后续）。</li>
+    <li><b>留存与复购结论受 9 天窗口强约束。</b>只能观察短期留存；7 日留存存在右截断且被周末日历效应放大；
+    复购率是窗口内下限（真实复购需要更长观察期）。解读时已逐处标注，不做跨窗口外推。</li>
   </ol>
 </section>
 

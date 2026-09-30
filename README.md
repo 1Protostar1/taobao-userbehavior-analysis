@@ -11,6 +11,7 @@
 除描述性分析外，全部结论都跑在 **全量 1 亿行** 上。
 
 **L1（稳基础）已完成**：阶段 0–5、8、9。**L2（拉差距）已完成**：阶段 6 留存与复购、阶段 7 假设检验与 KMeans 聚类。
+**L3（做差异）已完成**：阶段 9.2 交互看板（Plotly 单文件）、阶段 10 简历条目 + STAR 讲稿 + 追问预案（`reports/面试准备.md`）。
 
 ## 两个数据质量发现（这个项目的差异化亮点）
 
@@ -56,13 +57,16 @@ Taobao user/
 │  ├─ stage7_tests_clustering.py  阶段 7 双比例 z 检验 + KMeans 聚类（肘部/轮廓系数定 K）
 │  ├─ stage8_sql.py         阶段 8 批量执行 sql/*.sql
 │  ├─ stage9_report.py      阶段 9 生成单文件 HTML 报告
+│  ├─ stage10_dashboard.py  阶段 9.2 生成 Plotly 交互看板（单文件 HTML）
 │  ├─ make_notebooks.py     生成 notebooks/ 骨架
 │  └─ run_all.py            一键跑通全流程
 ├─ sql/                     10 条核心 SQL（DuckDB 可直接执行，可平移 Hive/Spark SQL）
 ├─ notebooks/               按阶段拆分的 notebook（编排 + 解读层）
 ├─ outputs/                 parquet 中间层 + 各阶段结果（大文件，不入版本库）
 ├─ reports/                 分析报告与全部图表
-│  ├─ 淘宝用户行为分析报告.html   ← 主交付物（L1 口径；L2 结论见 stage6/stage7 两份 summary）
+│  ├─ 淘宝用户行为分析报告.html   ← 主交付物（L1+L2 全量结论，单文件可离线）
+│  ├─ 用户行为看板.html              ← 交互看板（Plotly 单文件，双击即开）
+│  ├─ 面试准备.md                   ← 简历条目 + STAR 讲稿 + 追问预案 + 第二项目
 │  ├─ stage6_retention_summary.md        留存与复购结论
 │  ├─ stage7_tests_clustering_summary.md 假设检验与聚类结论
 │  └─ figures/                   25 张图
@@ -83,8 +87,10 @@ Taobao user/
 ```
 
 产物：
-- 报告：`reports/淘宝用户行为分析报告.html`
-- 图表：`reports/figures/fig01~fig18*.png`
+- 报告：`reports/淘宝用户行为分析报告.html`（L1+L2 全量结论）
+- 看板：`reports/用户行为看板.html`（Plotly 交互，单文件离线可开）
+- 面试材料：`reports/面试准备.md`
+- 图表：`reports/figures/fig01~fig25*.png`
 - 结果表：`outputs/*.csv`、`outputs/sql_results/*.csv`
 - 中间层：`outputs/parquet/`（events 按 date 分区）
 
@@ -115,9 +121,11 @@ Taobao user/
 无用户画像、无曝光数据、存在少量疑似爬虫流量。
 完整的局限说明与改进方向见报告第六章与 `reports/data_quality_report.md`。
 
-## 排期与后续（L3）
+## 排期与后续
 
 - ~~**L2（拉差距）**~~：✅ 已完成（2026-09-30）。阶段 6 留存复购（cohort 矩阵 + 日历效应识别）、
   阶段 7 统计检验（周末效应证伪 + 活跃度杠杆）+ KMeans 聚类（K=6，与 RFM 交叉验证一致）
-- **L3（做差异）**：交互看板（Streamlit/Plotly）、简历条目 + STAR 讲稿 + 追问预案、
-  把 L2 结论并入 HTML 主报告
+- ~~**L3（做差异）**~~：✅ 已完成（2026-09-30）。Plotly 交互看板（`用户行为看板.html`）、
+  简历条目 + STAR 讲稿 + 追问预案（`面试准备.md`）、L2 结论已并入 HTML 主报告
+- **后续可选**：Session 阈值敏感性分析（15/30/60 分钟）、第二项目（选题见面试准备.md 10.5）、
+  看板上线为可分享链接
