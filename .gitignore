@@ -25,5 +25,11 @@ Thumbs.db
 .DS_Store
 desktop.ini
 
+# 个人学习笔记（代码精读、面试准备），不上传
+learning/
+
+# Power BI 数据准备（暂不上传）
+powerbi/
+
 # 发布用静态副本（由 reports/ 复制生成，随时可重建）
 publish/

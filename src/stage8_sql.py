@@ -3,7 +3,6 @@
 阶段 8 · SQL 化（DuckDB 直连 3.6 GB CSV / 中间层 parquet）
 =========================================================
 把所有核心指标写进 sql/*.sql，本脚本负责批量执行并落盘结果。
-价值：面试时可以直接说"我不只用 pandas，能写 SQL 直接跑大数据"。
 
 产出：outputs/sql_results/<sql名>.csv，reports/stage8_sql_summary.md
 """
@@ -78,8 +77,7 @@ def main() -> None:
 
 - **零部署**：不需要起 Hive/Spark 集群，一个进程直接对 CSV 跑 SQL；
 - **列式 + 向量化 + 多线程**：1 亿行聚合在秒级到十秒级完成；
-- **对面试友好**：能讲清"数据量大到 pandas 吃不下时我怎么处理"，
-  同时保留了标准 SQL 的可迁移性（同样的思路可平移到 Hive/Spark SQL）。
+- **可迁移**：同样的 SQL 思路可平移到 Hive/Spark，也避免了 pandas 全量读入的内存瓶颈。
 """
     (C.REPORT_DIR / "stage8_sql_summary.md").write_text(md, encoding="utf-8")
     con.close()

@@ -86,10 +86,10 @@ NOTEBOOKS = [
     ),
     (
         "04_funnel",
-        "阶段 4 · 漏斗分析（重做）",
+        "阶段 4 · 漏斗分析",
         "修正漏斗结构为 `pv → (cart | fav) → buy`；双口径（UV / Session）；加顺序约束；分维度下钻。",
         [
-            ("## 为什么必须重做\n\n原代码把加购与收藏串成先后关系，这是**逻辑错误**。\n"
+            ("## 漏斗结构说明\n\n加购与收藏是并列分支，不能串成先后关系。\n"
              "二者是并列分支，串起来会让中间环节人为缩窄、下游转化率被系统性低估。",
              "import stage4_funnel as s4\ns4.build_sessions(con)\ns4.build_uv_table(con)"),
             ("## 4.1/4.3 三步漏斗：UV 口径 vs Session 口径",
@@ -111,7 +111,7 @@ NOTEBOOKS = [
     ),
     (
         "05_rfm",
-        "阶段 5 · RFM 用户价值分层（重做）",
+        "阶段 5 · RFM 用户价值分层",
         "F 改为购买天数、M 显式声明为代理指标、打分改五分位、8 类 → 3 大类并做贡献度验证。",
         [
             ("## 5.1–5.4 计算 R/F/M 并做五分位打分",
@@ -128,19 +128,18 @@ NOTEBOOKS = [
     ),
     (
         "06_modeling",
-        "阶段 6/7 · 留存复购与聚类（L2 待做）",
-        "L2 阶段：Cohort 留存矩阵、复购间隔、假设检验（周末 vs 工作日）、KMeans 用户聚类。\n\n"
-        "本 notebook 目前只放入口与口径约定，**属于 L2 范围**。",
+        "阶段 6/7 · 留存复购与聚类",
+        "Cohort 留存矩阵、复购间隔、假设检验（周末 vs 工作日）、KMeans 用户聚类。",
         [
             ("## 6.1 留存口径\n\n以「用户首次活跃日」为 cohort 基准，计算次日 / 7 日留存。\n"
              "**注意窗口局限**：只有 9 天数据，后续 cohort 存在右截断。",
              "# 见 sql/06_retention.sql\nprint(open(C.SQL_DIR / '06_retention.sql', encoding='utf-8').read())"),
             ("## 6.4 复购率（复购定义 = 购买天数 ≥ 2）",
              "print(open(C.SQL_DIR / '07_repeat_purchase.sql', encoding='utf-8').read())"),
-            ("## 7.1 假设检验：周末 vs 工作日购买转化\n（L2 待实现：双比例 z 检验）",
-             "# TODO(L2): from scipy import stats"),
-            ("## 7.4 KMeans 聚类（L2 待实现）\n\n特征：pv/cart/buy 频次 + 活跃天数 + 转化率 → StandardScaler → 肘部法定 K。",
-             "# TODO(L2): from sklearn.cluster import KMeans"),
+            ("## 7.1 假设检验：周末 vs 工作日购买转化",
+             "# from scipy import stats"),
+            ("## 7.4 KMeans 聚类\n\n特征：pv/cart/buy 频次 + 活跃天数 + 转化率 → StandardScaler → 肘部法定 K。",
+             "# from sklearn.cluster import KMeans"),
         ],
     ),
 ]

@@ -120,7 +120,7 @@ def build_html() -> str:
     bot = load_csv("stage2_bot_sensitivity.csv") if (OUT / "stage2_bot_sensitivity.csv").exists() else None
     rep = load_sql("07_repeat_purchase.csv")
     ret = load_sql("06_retention.csv")
-    # ---- L2：阶段 6 / 阶段 7 产出
+    # ---- 阶段 6 / 阶段 7 产出
     cohort_long = load_csv("stage6_cohort_long.csv")
     cohort_overall = load_csv("stage6_retention_overall.csv")
     rep6 = load_csv("stage6_repurchase.csv")
@@ -150,7 +150,7 @@ def build_html() -> str:
     b = bias["B 分层采样1%"].tolist()
     bias_num = bias.set_index("指标").apply(pd.to_numeric, errors="coerce")
 
-    # ---- L2 派生值（阶段 6 / 7）
+    # ---- 阶段 6 / 7 派生值
     d1 = cohort_long[cohort_long["day_n"] == 1]
     ret1_all = d1["留存人数"].sum() / d1["cohort_size"].sum()
     d1_excl = d1[d1["首日"] != d1["首日"].min()]
@@ -390,7 +390,7 @@ def build_html() -> str:
 
   <h3>4.1 时间节律：晚间 20–22 点是绝对高峰</h3>
   <p>行为峰值时段为 <b>{peak_hour}:00</b>，晚间 20:00–22:00 贡献全天 <b>{night:.1%}</b> 的行为量；
-  工作日活跃显著高于周末。浏览（pv）占全部行为的 <b>{pv_share:.2%}</b>。</p>
+  周末日均活跃显著高于工作日（约 +17.6%）。浏览（pv）占全部行为的 <b>{pv_share:.2%}</b>。</p>
   {img("fig03_dau_trend.png", "图 3 · 逐日 DAU 与行为总量")}
   {img("fig04_hourly_activity.png", "图 4 · 小时活跃分布与工作日/周末节律")}
   {img("fig05_weekday_activity.png", "图 5 · 周内活跃分布")}
@@ -456,7 +456,7 @@ def build_html() -> str:
   （其次日留存 {first_cohort_ret1:.1%} 显著偏高），剔除后真实的<b>新增用户次日留存率为 {ret1_excl:.1%}</b>。</p>
   {img("fig19_cohort_retention_heatmap.png", "图 18 · Cohort 留存矩阵：凡第 N 天恰逢周末（12-02/03），留存率必跳 95%+；空格为窗口右截断，不做外推")}
   {img("fig20_retention_curves.png", "图 19 · 各 cohort 留存衰减曲线")}
-  <div class="callout bad"><b>口径发现（本项目第二个差异化亮点）：</b>留存曲线的"翘尾"<b>不是</b>用户粘性随时间变好，
+  <div class="callout bad"><b>口径发现：</b>留存曲线的"翘尾"<b>不是</b>用户粘性随时间变好，
   而是<b>周末流量高峰的日历效应</b>——例如 11-26 cohort 的第 6 天恰逢周六，留存率跳到 {spike_example:.1%}。
   同理，加权 7 日留存高达 98%+ 也是被周末截断放大的，不能与常规意义上的 D7 留存直接比较。
   剔除日历效应后，同一 cohort 在工作日区间内基本平稳在 62%~72%，

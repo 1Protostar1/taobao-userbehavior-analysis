@@ -135,7 +135,7 @@ def fig_weekday(con) -> pd.DataFrame:
     for b, v in zip(bars, df["日均行为"] / 1e6):
         ax.text(b.get_x() + b.get_width() / 2, v, f"{v:.1f}M", ha="center", va="bottom", fontsize=9)
     ax.set_ylabel("日均行为量（百万）")
-    ax.set_title("周内活跃分布：工作日显著高于周末")
+    ax.set_title("周内活跃分布：周末日均活跃显著高于工作日")
     ax.legend(handles=[plt.Rectangle((0, 0), 1, 1, color="#4C78A8"),
                        plt.Rectangle((0, 0), 1, 1, color="#F58518")],
               labels=["工作日", "周末"], fontsize=9)
@@ -380,7 +380,7 @@ def main() -> None:
 ## 3.3 周内分布
 {wd[['名称', '日均行为', 'users']].to_string(index=False)}
 
-工作日日均行为量显著高于周末，符合"办公场景 + 晚间通勤浏览"的电商行为特征。
+周末日均行为量显著高于工作日（约 +17.6%），符合"周末用户有更完整的休闲时间、集中浏览与下单"的电商行为特征。
 
 ![周内分布](figures/fig05_weekday_activity.png)
 
