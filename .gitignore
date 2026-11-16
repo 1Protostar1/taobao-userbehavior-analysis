@@ -31,5 +31,8 @@ learning/
 # Power BI 数据准备（暂不上传）
 powerbi/
 
+# WorkBuddy 项目内部数据（含个人工作记录，不上传）
+.workbuddy/
+
 # 发布用静态副本（由 reports/ 复制生成，随时可重建）
 publish/
