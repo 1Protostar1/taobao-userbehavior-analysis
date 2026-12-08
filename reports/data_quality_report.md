@@ -1,6 +1,6 @@
 # 数据质量报告 · 淘宝 UserBehavior
 
-> 数据源：`C:\Users\zhao\Desktop\数据分析\UserBehavior.csv`（3.42 GB）
+> 数据源：`data/UserBehavior.csv`（3.42 GB）
 > 统计口径：全量 100,150,807 行，时间戳按 **北京时间（UTC+8）** 解释
 > 生成时间：2026-11-16 01:00
 

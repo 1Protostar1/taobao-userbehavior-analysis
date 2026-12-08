@@ -10,11 +10,10 @@ from pathlib import Path
 
 # ---------------------------------------------------------------- 路径
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-
-# 原始数据不做任何移动（3.6 GB），只在这里指向它
-RAW_CSV = Path(r"C:\Users\zhao\Desktop\数据分析\UserBehavior.csv")
-
 DATA_DIR = PROJECT_ROOT / "data"
+
+# 原始数据默认放在 data/UserBehavior.csv；也可用环境变量指定（3.4 GB，不入库）
+RAW_CSV = Path(os.environ.get("USERBEHAVIOR_CSV", DATA_DIR / "UserBehavior.csv"))
 OUTPUT_DIR = PROJECT_ROOT / "outputs"
 PARQUET_DIR = OUTPUT_DIR / "parquet"          # 中间层：聚合结果，按 date 分区
 SQL_DIR = PROJECT_ROOT / "sql"

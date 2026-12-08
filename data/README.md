@@ -1,18 +1,22 @@
 # data/
 
-**本项目不在本目录存放原始数据。**
+**本项目不在仓库里存放原始数据。** 原始 `UserBehavior.csv` 约 3.4GB（100,150,807 行），已加入 `.gitignore`。
 
-原始数据 `UserBehavior.csv`（3.64 GB / 约 1 亿行）保存在：
+## 下载
+
+阿里云天池「淘宝用户购物行为数据集」：
+
+- 数据集主页：<https://tianchi.aliyun.com/dataset/649>
+- 文件名：`UserBehavior.csv`
+- 直接下载（天池 OSS，若可用）：<https://alicloud-dev.oss-cn-hangzhou.aliyuncs.com/UserBehavior.csv.zip>
+
+下载后放到本目录：
 
 ```
-C:\Users\zhao\Desktop\数据分析\UserBehavior.csv
+data/UserBehavior.csv
 ```
 
-之所以不移动它：
-
-1. 3.6 GB 的大文件移动/复制成本高、容易中断，且会污染版本库（已加入 `.gitignore`）；
-2. 统一通过 `src/config.py` 里的常量 `RAW_CSV` 指向它，路径只有一处，换机器只改一行；
-3. DuckDB 可以直接对 CSV 原地跑 SQL，不需要先"导入数据库"。
+或者修改 `src/config.py` 里的 `RAW_CSV` 指向你的实际路径（代码里没有硬编码绝对路径）。
 
 ## 字段说明（文件无表头）
 

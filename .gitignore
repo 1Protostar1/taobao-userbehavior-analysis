@@ -1,7 +1,8 @@
-# 数据文件（3.6 GB，保持原位，不进版本库）
+# 数据文件（3.4 GB，保持原位，不进版本库）
 *.csv
 *.csv.gz
 data/*.csv
+!ops/powerbi/data/*.csv
 
 # 虚拟环境
 .venv/
@@ -28,8 +29,8 @@ desktop.ini
 # 个人学习笔记（代码精读、面试准备），不上传
 learning/
 
-# Power BI 数据准备（暂不上传）
-powerbi/
+# 根目录旧版 Power BI 数据准备（本项目的看板在 ops/powerbi/）
+/powerbi/
 
 # WorkBuddy 项目内部数据（含个人工作记录，不上传）
 .workbuddy/
